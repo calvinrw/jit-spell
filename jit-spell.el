@@ -636,7 +636,8 @@ Otherwise, only such regions are kept."
    (pcase-lambda (`(,i . ,end)) ;; Refine one region
      (let (result)
        (goto-char i)
-       (while (re-search-forward (rx (? (group alpha)) (group (+ ?'))) end t)
+       (while (re-search-forward (rx (? (group alpha)) (group (+ (any ?' ?\u2019))))
+                                 end t)
          (unless (and (match-beginning 1) (looking-at-p (rx alpha)))
            (push (cons i (match-beginning 2)) result)
            (setq i (point))))
