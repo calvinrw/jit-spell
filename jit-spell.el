@@ -111,8 +111,9 @@ but this must done before activating `jit-spell-mode.'"
 (defcustom jit-spell-use-apostrophe-hack 'auto
   "Whether to work around Hunspell's issue parsing apostrophes.
 In some languages, Hunspell always considers the apostrophe
-character (a.k.a. straight quote) part of the word, which leads
-to false positives when it is used as a quotation mark."
+character (a.k.a. straight quote), and the typographic apostrophe
+(right single quotation mark, U+2019), part of the word, which
+leads to false positives when it is used as a quotation mark."
   :type '(choice (const :tag "Decide automatically" auto)
                  (const :tag "Yes" t)
                  (const :tag "No" nil)))
@@ -442,9 +443,18 @@ upcoming requests."
              (exec-path (default-value 'exec-path))
              (dicts (string-join (cadr params) ","))
              (name (format "jit-spell-%s" dicts))
+             ;; As `ispell-start-process' does: the dictionary's coding
+             ;; system, not the default for subprocesses (on Windows, often
+             ;; the ANSI code page, which can't encode most of Unicode).
+             (coding (or (nth 7 (or (assoc (car (cadr params))
+                                           ispell-local-dictionary-alist)
+                                    (assoc (car (cadr params))
+                                           ispell-dictionary-alist)))
+                         'utf-8))
              (proc (make-process
                     :name name
                     :buffer (generate-new-buffer (format " *%s*" name))
+                    :coding coding
                     :command `(,ispell-program-name
                                "-a" "-d" ,dicts
                                ,@(when (caddr params) `("-p" ,(caddr params)))
@@ -646,8 +656,8 @@ Otherwise, only such regions are kept."
 That is, if it follows a slash, and the text around it up to the
 nearest whitespace, ignoring opening brackets and quotes, either
 starts with \"/\", \"~/\", \"./\" or \"../\", or has at least two
-slashes.  A single slash between words, as in \"and/or\" or
-is not enough."
+slashes.  A single slash between words, as in \"and/or\", is not
+enough."
   (when (eq (char-before start) ?/)
     (save-excursion
       (let* ((end (progn (goto-char start)
