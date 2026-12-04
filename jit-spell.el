@@ -641,6 +641,26 @@ Otherwise, only such regions are kept."
       (member-if (lambda (f) (memq f faces)) v)
     (memq v faces)))
 
+(defun jit-spell--file-name-p (start)
+  "Return non-nil if the word at START looks like part of a file name.
+That is, if it follows a slash, and the text around it up to the
+nearest whitespace, ignoring opening brackets and quotes, either
+starts with \"/\", \"~/\", \"./\" or \"../\", or has at least two
+slashes.  A single slash between words, as in \"and/or\" or
+is not enough."
+  (when (eq (char-before start) ?/)
+    (save-excursion
+      (let* ((end (progn (goto-char start)
+                         (skip-chars-forward "[:alnum:][:punct:]")
+                         (point)))
+             (beg (progn (goto-char start)
+                         (skip-chars-backward "[:alnum:][:punct:]")
+                         (skip-chars-forward "([{<\"'`" start)
+                         (point)))
+             (text (buffer-substring-no-properties beg end)))
+        (or (string-match-p (rx bos (or "/" "~/" "./" "../")) text)
+            (>= (cl-count ?/ text) 2))))))
+
 (defun jit-spell--default-ignored-p (start)
   "Return non-nil if word at START should not be spell-checked.
 See `jit-spell--ignored-p' for the usage conventions."
@@ -648,7 +668,7 @@ See `jit-spell--ignored-p' for the usage conventions."
       (jit-spell--has-face-p jit-spell-ignored-faces
                              (get-char-property start 'face))
       ;; Stuff like a Unix file name
-      (when (eq (char-before start) ?/)
+      (when (jit-spell--file-name-p start)
         (re-search-forward (rx (* (any alnum punct)))))
       ;; Stuff like email, URL or DOS file name
       (when (save-excursion
