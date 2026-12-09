@@ -557,8 +557,10 @@ move the point with impunity.")
       (remove-list-of-text-properties start s '(jit-spell-pending))
       (setq start e))
     (remove-list-of-text-properties start end '(jit-spell-pending))
-    ;; Schedule the requests.
-    (unless (process-get proc 'jit-spell--current-request)
+    ;; Schedule the requests.  There may be none, e.g. a stretch of code
+    ;; without comments or strings in a `prog-mode' buffer.
+    (when (and requests
+               (not (process-get proc 'jit-spell--current-request)))
       (jit-spell--ispell-send proc (pop requests)))
     (cl-callf nconc (process-get proc 'jit-spell--requests) requests)))
 
