@@ -543,15 +543,17 @@ move the point with impunity.")
                (`(,buffer ,tick ,start ,end) request)
                (regions (save-excursion
                           (funcall jit-spell--filter-region start end)))
+               ;; Hunspell workaround
+               (regions (if (if (eq 'auto jit-spell-use-apostrophe-hack)
+                                (string-search "hunspell"
+                                               (car (process-command proc)))
+                              jit-spell-use-apostrophe-hack)
+                            (save-excursion
+                              (jit-spell--apostrophe-hack regions))
+                          regions))
                (requests (mapcar (pcase-lambda (`(,s . ,e))
                                    `(,buffer ,tick ,s ,e))
                                  regions)))
-    ;; Hunspell workaround
-    (when (if (eq 'auto jit-spell-use-apostrophe-hack)
-              (string-search "hunspell" (car (process-command proc)))
-            jit-spell-use-apostrophe-hack)
-      (save-excursion
-        (setq regions (jit-spell--apostrophe-hack regions))))
     ;; Remove pending property from the regions left out.
     (pcase-dolist (`(,s . ,e) regions)
       (remove-list-of-text-properties start s '(jit-spell-pending))
